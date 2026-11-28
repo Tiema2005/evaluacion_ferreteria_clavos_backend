@@ -3,14 +3,14 @@
 **Asignatura:** DSY1104 · Desarrollo Fullstack II · 2026
 **Caso:** Ferretería Los Maestros
 **Tecnología:** Java (compilación 17 según `pom.xml`), Spring Boot 3.5.8, Spring Security, JDBC, PostgreSQL RDS y Swagger/OpenAPI.
-**Estado de fuente:** rama de desarrollo `feature/catalogo-productos`, ZIP revisado el 27/11/2026.
+**Estado de fuente:** `main` integrado en GitHub, revisión de entrega 28/11/2026.
 
 ## Repositorios
 
 - [Backend](https://github.com/Tiema2005/evaluacion_ferreteria_clavos_backend)
 - [Frontend](https://github.com/Tiema2005/evaluacion_ferreteria_clavos_frontend)
 
-> Las URLs públicas de EC2 pueden cambiar al reiniciar la instancia. Para mostrar el trabajo al docente se debe comprobar la IPv4 pública actual y **desplegar primero las ramas verificadas en el servicio principal**. Los resultados de las pruebas aisladas no garantizan que `main` o `:8080` tengan esta versión.
+> Las URLs públicas de EC2 pueden cambiar al reiniciar la instancia. Para mostrar el trabajo al docente se debe comprobar la IPv4 pública actual. El equipo verificó el despliegue final en `main`, servicio principal 8080, Nginx y Swagger; la IP puede cambiar al reiniciar EC2.
 
 ## Arquitectura
 
@@ -34,7 +34,7 @@ El esquema PostgreSQL comprende 11 tablas: `rol`, `usuario`, `categoria`, `produ
 - `producto.id_categoria` → `categoria.id_categoria`; código único, stock y estado activo.
 - `pedido.id_cliente` → `cliente.id_cliente`; líneas en `detalle_pedido`.
 - `movimiento_inventario` audita salidas, entradas y ajustes.
-- `cuenta_corriente` y `movimiento_cuenta` calculan saldo por cargos menos abonos (módulo adicional pendiente de prueba integral).
+- `cuenta_corriente` y `movimiento_cuenta` calculan saldo por cargos menos abonos (módulo adicional probado en ambiente aislado).
 
 ## Diagramas y decisiones técnicas (Guía 19)
 
@@ -181,18 +181,18 @@ Swagger UI: `/swagger-ui/index.html` — OpenAPI JSON: `/v3/api-docs`. Comprobar
 - Cancelación de pedido devuelve unidades y registra movimiento de entrada si está permitida.
 - La clave `JWT_SECRET` debe ser hexadecimal de 64 caracteres y estar fuera del repositorio.
 
-## Evidencia comprobada en la base aislada (27/11)
+## Evidencia comprobada en la base aislada (27/11 y 28/11)
 
 | Caso | Resultado |
 | --- | --- |
 | Registro/login y sesiones | HTTP 201/200; `/auth/me` revalida usuarios activos |
-| Catálogo | 85 importados + dos ficticios: 87 totales, 86 activos |
+| Catálogo | Pruebas: 87 totales, 86 activos; producción: 89 activos y 9 categorías |
 | Compra #4 | Martillo `TEST-001`, 1 unidad, stock 20→19 |
 | Compra #5 | Cemento `MC001`, 1 unidad, stock 80→79; estado `ENTREGADO` |
 | Stock excesivo | HTTP 409, stock 79→79, sin nuevo pedido |
 | Permisos de contratista | 403 al consultar pedido ajeno, gestionar estados o inventario |
 | Frontend | Compilación Vite y 46/46 pruebas Vitest reportadas |
-| Cuenta corriente | Código compilado; pendiente cargo/abono end-to-end |
+| Cuenta corriente | Prueba aislada React/RDS: ACTIVA, cargo $5.990, abono $2.000, saldo $3.990 |
 
 **No hay tests JUnit en el ZIP revisado** (no aparece `src/test`). Las verificaciones de API descritas fueron manuales/integración, no tests automatizados de backend.
 
@@ -212,12 +212,13 @@ java -jar target/ferreteria-los-maestros-backend-0.1.0-SNAPSHOT.jar --server.por
 - [ERS actualizada](docs/ERS_Actualizada_EP3.docx)
 - [Documento de integración](docs/Documento_Integracion_EP3.docx)
 
-## Pendiente antes del AVA
+## Verificaciones finales de entrega (28/11)
 
-1. Confirmar merge de ambas ramas y ejecución de la versión final en el entorno de demostración.
-2. Repetir validación en la URL pública real de Nginx/Swagger (sin compartir contraseñas ni JWT).
-3. Completar las capturas exigidas y dejar los ZIP sin `target`, `node_modules` ni `dist`.
-4. Probar cargos y abonos de cuenta corriente antes de declararla lista.
+1. **Merge confirmado:** backend `24fbc60`, frontend `c13b3ab` (PR #4 de documentación), además de PR #3 funcional.
+2. **Publicación reportada y comprobada por el equipo:** Spring Boot en `:8080`, React por Nginx, Swagger y `/api/v1/productos`; catálogo productivo con **89 productos activos y 9 categorías**.
+3. **Pruebas funcionales de cuenta corriente aislada:** habilitación, cargo $5.990, abono ficticio $2.000 y saldo $3.990.
+4. **Antes de presentar:** reconfirmar la IP de EC2, Swagger, login y roles; no incluir secretos ni archivos compilados en los ZIP.
+5. **Límite de pruebas:** no se incluyen pruebas automatizadas JUnit en este ZIP; se reportan pruebas manuales de API y 46 Vitest del frontend.
 
 ---
 
