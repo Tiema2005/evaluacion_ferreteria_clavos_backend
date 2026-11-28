@@ -218,3 +218,18 @@ java -jar target/ferreteria-los-maestros-backend-0.1.0-SNAPSHOT.jar --server.por
 2. Repetir validación en la URL pública real de Nginx/Swagger (sin compartir contraseñas ni JWT).
 3. Completar las capturas exigidas y dejar los ZIP sin `target`, `node_modules` ni `dist`.
 4. Probar cargos y abonos de cuenta corriente antes de declararla lista.
+
+---
+
+## Reconocimiento de contribuciones del equipo
+
+> **Aclaracion de autoria para la Evaluacion Parcial 3:** Ferreteria Los Maestros fue desarrollado colaborativamente por **Emanuel Toledo** y **Felipe Escobar**. La siguiente tabla identifica los responsables de las actividades indicadas, segun lo declarado por el equipo.
+
+El autor o usuario registrado historicamente en GitHub puede ser diferente del responsable de una actividad. Esto se debe a la configuracion de Git y al proceso de integracion colaborativa.
+
+Los commits de fusion (merge) se atribuyen aqui al responsable de su integracion y coordinacion. Esta declaracion no modifica ni reemplaza el historial original de Git.
+
+| Commit | Actividad | Responsable |
+| --- | --- | --- |
+| `2847e53` | Actualizar README, diagramas y documentos EP3 | **Emanuel Toledo** |
+| `8b3f6de` | Merge pull request #3: integracion del catalogo | **Emanuel Toledo** |
