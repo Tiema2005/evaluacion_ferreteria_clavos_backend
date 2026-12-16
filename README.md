@@ -1,16 +1,19 @@
-# Ferretería Los Maestros — Backend · Evaluación Parcial 3
+# Ferretería Los Maestros — Backend · Entrega EFT
 
-**Asignatura:** DSY1104 · Desarrollo Fullstack II · 2026
-**Caso:** Ferretería Los Maestros
-**Tecnología:** Java (compilación 17 según `pom.xml`), Spring Boot 3.5.8, Spring Security, JDBC, PostgreSQL RDS y Swagger/OpenAPI.
-**Estado de fuente:** `main` integrado en GitHub, revisión de entrega 28/11/2026.
+**Asignatura:** DSY1104 · Desarrollo Fullstack II · 2026  
+**Sección:** 006D  
+**Equipo:** N.º 4  
+**Caso:** Ferretería Los Maestros  
+**Integrantes:** Emanuel Toledo y Felipe Escobar  
+**Tecnología:** Java 17, Spring Boot 3.5.8, Spring Security, JDBC, PostgreSQL RDS y Swagger/OpenAPI.  
+**Rama de entrega:** `feature/eft-desarrollo`
 
 ## Repositorios
 
 - [Backend](https://github.com/Tiema2005/evaluacion_ferreteria_clavos_backend)
 - [Frontend](https://github.com/Tiema2005/evaluacion_ferreteria_clavos_frontend)
 
-> Las URLs públicas de EC2 pueden cambiar al reiniciar la instancia. Para mostrar el trabajo al docente se debe comprobar la IPv4 pública actual. El equipo verificó el despliegue final en `main`, servicio principal 8080, Nginx y Swagger; la IP puede cambiar al reiniciar EC2.
+> Las direcciones públicas de EC2 pueden cambiar al reiniciar la instancia. Antes de realizar una demostración, se debe comprobar la IPv4 pública actual. El equipo reportó la verificación del despliegue con el servicio principal en el puerto 8080, Nginx y Swagger.
 
 ## Arquitectura
 
@@ -24,7 +27,7 @@ Spring Boot REST + Spring Security (Ubuntu EC2)
 PostgreSQL AWS RDS
 ```
 
-En EC2, Nginx publica la compilación de React. La instancia usada para verificar catálogo/pedidos tiene servicio principal en `8080` y servicio aislado de pruebas en `127.0.0.1:8081`, con configuración propia para `ferreteria_catalogo_test`.
+En EC2, Nginx publica la compilación de React. La instancia utilizada para verificar catálogo y pedidos tiene un servicio principal en `8080` y un servicio aislado de pruebas en `127.0.0.1:8081`, con configuración propia para `ferreteria_catalogo_test`.
 
 ## Modelo y persistencia
 
@@ -34,9 +37,9 @@ El esquema PostgreSQL comprende 11 tablas: `rol`, `usuario`, `categoria`, `produ
 - `producto.id_categoria` → `categoria.id_categoria`; código único, stock y estado activo.
 - `pedido.id_cliente` → `cliente.id_cliente`; líneas en `detalle_pedido`.
 - `movimiento_inventario` audita salidas, entradas y ajustes.
-- `cuenta_corriente` y `movimiento_cuenta` calculan saldo por cargos menos abonos (módulo adicional probado en ambiente aislado).
+- `cuenta_corriente` y `movimiento_cuenta` calculan saldo por cargos menos abonos. Este módulo adicional fue probado en ambiente aislado.
 
-## Diagramas y decisiones técnicas (Guía 19)
+## Diagramas y decisiones técnicas
 
 ### Diagrama entidad-relación del dominio
 
@@ -146,91 +149,117 @@ sequenceDiagram
     end
 ```
 
-### Decisiones justificadas
+### Decisiones técnicas justificadas
 
-- **JDBC y servicios transaccionales:** consultas SQL explícitas, bloqueo `FOR UPDATE` para no vender por encima de stock y reversión automática del pedido ante `409`.
-- **JWT + comprobación en RDS:** un token firmado permite verificar la sesión, pero el rol y el estado activo se consultan nuevamente en PostgreSQL para bloquear cuentas desactivadas.
-- **Servicio Spring Boot único:** organiza controladores y servicios por responsabilidad y es válido para las tecnologías admitidas por la pauta de esta EP3; no se requiere microservicios/Docker en lo mostrado.
+- **JDBC y servicios transaccionales:** consultas SQL explícitas, bloqueo `FOR UPDATE` para evitar vender por encima del stock y reversión automática del pedido ante un error `409`.
+- **JWT y comprobación en PostgreSQL:** el token firmado permite verificar la sesión, pero el rol y el estado activo se consultan nuevamente en PostgreSQL para bloquear cuentas desactivadas.
+- **Servicio Spring Boot único:** organiza controladores y servicios por responsabilidad. No se requiere una arquitectura de microservicios para lo desarrollado.
 - **Ambientes separados:** `ferreteria_db` para el servicio principal y `ferreteria_catalogo_test` para pruebas sobre el puerto 8081.
 
-## API `/api/v1`
+## API REST `/api/v1`
 
 | Recurso | Métodos | Seguridad |
-| --- | --- | --- |
+|---|---|---|
 | `/auth/registro`, `/auth/login` | POST | Público; registro crea rol CLIENTE |
-| `/auth/me` | GET | JWT válido, usuario activo |
+| `/auth/me` | GET | JWT válido y usuario activo |
 | `/usuarios`, `/usuarios/{id}` | GET, POST, PUT, DELETE | CRUD restringido por rol y titularidad |
 | `/categorias` | GET | Público |
-| `/productos`, `/productos/{id}` | GET, POST, PUT, DELETE | GET público, cambios Admin |
-| `/productos/gestion` | GET | Admin/Vendedor |
-| `/productos/{id}/stock` | PUT | Admin/Vendedor |
-| `/pedidos`, `/pedidos/{id}` | GET, POST, DELETE | Clientes ven lo propio; gestor ve todos |
-| `/pedidos/{id}/estado` | PUT | Admin/Vendedor |
+| `/productos`, `/productos/{id}` | GET, POST, PUT, DELETE | GET público; modificaciones de administrador |
+| `/productos/gestion` | GET | Administrador/Vendedor |
+| `/productos/{id}/stock` | PUT | Administrador/Vendedor |
+| `/pedidos`, `/pedidos/{id}` | GET, POST, DELETE | Clientes ven sus pedidos; gestores pueden consultar todos |
+| `/pedidos/{id}/estado` | PUT | Administrador/Vendedor |
 | `/cuenta-corriente/mi-cuenta` | GET | Contratista |
-| `/cuenta-corriente/admin` y rutas de habilitación/abono | GET, POST | Admin; adicional |
+| `/cuenta-corriente/admin` y rutas de habilitación/abono | GET, POST | Administrador; módulo adicional |
 
-Swagger UI: `/swagger-ui/index.html` — OpenAPI JSON: `/v3/api-docs`. Comprobar IP/puerto reales antes de incluir enlaces públicos.
+**Swagger UI:** `/swagger-ui/index.html`  
+**OpenAPI JSON:** `/v3/api-docs`
+
+Comprobar la IP y el puerto reales antes de utilizar enlaces públicos.
 
 ## Reglas de negocio y seguridad
 
-- Tokens JWT HS256 con emisor `ferreteria-los-maestros` y **vigencia de una hora** (`TokenUsuarios.java`).
-- `UsuariosService.usuarioActual` reconsulta el rol y estado del usuario en PostgreSQL. No basta con ocultar botones en React.
-- Sin token válido: HTTP **401**; autenticado sin permisos: **403**; faltan recursos: **404**.
-- Pedido con stock insuficiente: **409**, con transacción que revierte pedido y descuento; stock bloqueado mediante `SELECT ... FOR UPDATE`.
-- Clientes y contratistas solo consultan sus pedidos; vendedores y administradores gestionan estados.
-- Cancelación de pedido devuelve unidades y registra movimiento de entrada si está permitida.
-- La clave `JWT_SECRET` debe ser hexadecimal de 64 caracteres y estar fuera del repositorio.
+- Tokens JWT HS256 con emisor `ferreteria-los-maestros` y vigencia de una hora (`TokenUsuarios.java`).
+- `UsuariosService.usuarioActual` vuelve a consultar el rol y el estado del usuario en PostgreSQL. La seguridad no depende solamente de ocultar botones en React.
+- Sin token válido: HTTP **401**.
+- Usuario autenticado sin permisos: HTTP **403**.
+- Recurso inexistente: HTTP **404**.
+- Pedido con stock insuficiente: HTTP **409**, con transacción que revierte el pedido y el descuento.
+- El stock se bloquea mediante `SELECT ... FOR UPDATE`.
+- Clientes y contratistas solo consultan sus propios pedidos; vendedores y administradores pueden gestionar estados.
+- La cancelación de un pedido devuelve unidades y registra un movimiento de entrada cuando está permitida.
+- La clave `JWT_SECRET` debe mantenerse fuera del repositorio.
 
-## Evidencia comprobada en la base aislada (27/11 y 28/11)
+## Evidencia de pruebas e integración
 
-| Caso | Resultado |
-| --- | --- |
+| Caso | Resultado documentado |
+|---|---|
 | Registro/login y sesiones | HTTP 201/200; `/auth/me` revalida usuarios activos |
-| Catálogo | Pruebas: 87 totales, 86 activos; producción: 89 activos y 9 categorías |
-| Compra #4 | Martillo `TEST-001`, 1 unidad, stock 20→19 |
-| Compra #5 | Cemento `MC001`, 1 unidad, stock 80→79; estado `ENTREGADO` |
-| Stock excesivo | HTTP 409, stock 79→79, sin nuevo pedido |
-| Permisos de contratista | 403 al consultar pedido ajeno, gestionar estados o inventario |
+| Catálogo | Ambiente de pruebas: 87 productos totales, 86 activos |
+| Catálogo de producción | 89 productos activos y 9 categorías, según verificación documentada |
+| Compra #4 | Martillo `TEST-001`, 1 unidad, stock 20 → 19 |
+| Compra #5 | Cemento `MC001`, 1 unidad, stock 80 → 79; estado `ENTREGADO` |
+| Stock excesivo | HTTP 409, stock 79 → 79, sin nuevo pedido |
+| Permisos de contratista | HTTP 403 al consultar pedido ajeno, gestionar estados o inventario |
 | Frontend | Compilación Vite y 46/46 pruebas Vitest reportadas |
-| Cuenta corriente | Prueba aislada React/RDS: ACTIVA, cargo $5.990, abono $2.000, saldo $3.990 |
+| Cuenta corriente | Prueba aislada: ACTIVA, cargo $5.990, abono $2.000 y saldo $3.990 |
 
-**No hay tests JUnit en el ZIP revisado** (no aparece `src/test`). Las verificaciones de API descritas fueron manuales/integración, no tests automatizados de backend.
+**Alcance de las pruebas automatizadas:** en el ZIP de backend revisado no se identificó una carpeta `src/test` con pruebas JUnit. Por lo tanto, las verificaciones de API descritas corresponden a pruebas manuales y de integración, mientras que las 46 pruebas Vitest corresponden al frontend.
 
 ## Compilar y ejecutar
 
 ```bash
 mvn clean package -DskipTests
-# Variables requeridas en el entorno (sin publicar valores):
-# DB_URL, DB_USER, DB_PASSWORD, JWT_SECRET y opcional CORS_ORIGINS
-java -jar target/ferreteria-los-maestros-backend-0.1.0-SNAPSHOT.jar --server.port=8081 --server.address=127.0.0.1
+
+# Variables requeridas en el entorno:
+# DB_URL
+# DB_USER
+# DB_PASSWORD
+# JWT_SECRET
+# CORS_ORIGINS (opcional)
+
+java -jar target/ferreteria-los-maestros-backend-0.1.0-SNAPSHOT.jar \
+  --server.port=8081 \
+  --server.address=127.0.0.1
 ```
 
-**Atención:** arrancar solo con variables de una base aislada. No sobreescribir `ferreteria.service`, el JAR principal ni `.env` de producción mientras se prueba.
+**Atención:** iniciar el servicio únicamente con variables de una base de datos aislada. No sobreescribir `ferreteria.service`, el JAR principal ni las variables de producción durante las pruebas.
 
-## Documentos de EP3
+## Documentos del proyecto
 
 - [ERS actualizada](docs/ERS_Actualizada_EP3.docx)
 - [Documento de integración](docs/Documento_Integracion_EP3.docx)
 
-## Verificaciones finales de entrega (28/11)
+## Documentación y presentación EFT
 
-1. **Merge confirmado:** backend `24fbc60`, frontend `c13b3ab` (PR #4 de documentación), además de PR #3 funcional.
-2. **Publicación reportada y comprobada por el equipo:** Spring Boot en `:8080`, React por Nginx, Swagger y `/api/v1/productos`; catálogo productivo con **89 productos activos y 9 categorías**.
-3. **Pruebas funcionales de cuenta corriente aislada:** habilitación, cargo $5.990, abono ficticio $2.000 y saldo $3.990.
-4. **Antes de presentar:** reconfirmar la IP de EC2, Swagger, login y roles; no incluir secretos ni archivos compilados en los ZIP.
-5. **Límite de pruebas:** no se incluyen pruebas automatizadas JUnit en este ZIP; se reportan pruebas manuales de API y 46 Vitest del frontend.
+Los enlaces de entrega se incorporarán cuando el equipo termine de preparar y publicar los archivos correspondientes.
+
+- **Documentación del proyecto:** [PENDIENTE: agregar enlace a carpeta de Google Drive]
+- **Video de presentación EFT:** [PENDIENTE: agregar enlace directo al archivo MP4]
+
+Los enlaces deberán permitir acceso de lectura a cualquier persona que disponga del enlace. Esta sección es complementaria; la pauta solicita expresamente ambos enlaces en el README del frontend.
+
+## Verificaciones y antecedentes de integración
+
+1. **Antecedentes de integración EP3:** backend `24fbc60`, frontend `c13b3ab` (PR #4 de documentación), además de PR #3 funcional. Estos identificadores corresponden al historial de integración documentado para EP3.
+2. **Despliegue reportado por el equipo:** Spring Boot en el puerto 8080, React por Nginx, Swagger y `/api/v1/productos`.
+3. **Cuenta corriente en ambiente aislado:** se documentó la habilitación, un cargo de $5.990, un abono ficticio de $2.000 y un saldo de $3.990.
+4. **Antes de presentar:** reconfirmar la IP de EC2, Swagger, login y roles. No incluir secretos ni archivos compilados en los ZIP.
+5. **Límite de pruebas:** no se identificaron pruebas automatizadas JUnit en el ZIP de backend revisado. Se documentan pruebas manuales de API y 46 pruebas Vitest del frontend.
 
 ---
 
 ## Reconocimiento de contribuciones del equipo
 
-> **Aclaracion de autoria para la Evaluacion Parcial 3:** Ferreteria Los Maestros fue desarrollado colaborativamente por **Emanuel Toledo** y **Felipe Escobar**. La siguiente tabla identifica los responsables de las actividades indicadas, segun lo declarado por el equipo.
+Ferretería Los Maestros fue desarrollado colaborativamente por **Emanuel Toledo** y **Felipe Escobar**, estudiantes de la sección **006D**, equipo N.º **4**.
 
-El autor o usuario registrado historicamente en GitHub puede ser diferente del responsable de una actividad. Esto se debe a la configuracion de Git y al proceso de integracion colaborativa.
+La siguiente tabla identifica los responsables de las actividades indicadas según los antecedentes de contribución del equipo.
 
-Los commits de fusion (merge) se atribuyen aqui al responsable de su integracion y coordinacion. Esta declaracion no modifica ni reemplaza el historial original de Git.
+El autor o usuario registrado históricamente en GitHub puede ser diferente del responsable de una actividad, debido a la configuración de Git y al proceso de integración colaborativa.
+
+Los commits de fusión (merge) se atribuyen aquí al responsable de su integración y coordinación. Esta declaración no modifica ni reemplaza el historial original de Git.
 
 | Commit | Actividad | Responsable |
-| --- | --- | --- |
+|---|---|---|
 | `2847e53` | Actualizar README, diagramas y documentos EP3 | **Emanuel Toledo** |
-| `8b3f6de` | Merge pull request #3: integracion del catalogo | **Emanuel Toledo** |
+| `8b3f6de` | Merge pull request #3: integración del catálogo | **Emanuel Toledo** |
