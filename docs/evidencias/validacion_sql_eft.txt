@@ -1,0 +1,16 @@
+EFT FERRETERIA LOS MAESTROS
+Validacion de reconstruccion SQL
+Base: ferreteria_eft_sandbox
+Scripts: V001, V002, V003, V004
+
+tablas: 11
+pk: 11
+fk: 12
+unique: 8
+indices_eft: 8
+roles: 4
+usuarios: 0
+productos: 0
+descripcion_maxima: 500
+
+RESULTADO: APROBADO
